@@ -3,7 +3,6 @@ name: {{name}}
 description: TODO what the skill does, and when to use it (include keywords that should trigger it). Max 1024 characters.
 metadata:
   author: thecharydev
-  version: "0.1.0"
 ---
 <!--
 Template for new skills. Not discovered by agents (it is not named SKILL.md and lives outside skills/).
@@ -16,7 +15,7 @@ REQUIRED by the Agent Skills spec (https://agentskills.io/specification):
 
 OPTIONAL spec fields: license, compatibility (max 500 chars), metadata (string->string map), allowed-tools (experimental).
 
-REPOSITORY CONVENTIONS (not in the spec): metadata.author, metadata.version, and the section layout below.
+REPOSITORY CONVENTIONS (not in the spec): metadata.author and the section layout below. Versioning is repo-level (changesets), not per skill.
 Delete sections that do not apply. Keep the body short (spec guidance: under 500 lines, ~5000 tokens);
 move long material to references/ and link it one level deep.
 -->

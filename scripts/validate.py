@@ -2,6 +2,7 @@
 """Validate skills against the Agent Skills specification (https://agentskills.io/specification).
 
 Usage: python3 scripts/validate.py [SKILLS_DIR]    (default: <repo>/skills)
+Layout checked: SKILLS_DIR/<category>/<skill-name>/SKILL.md
 
 Errors (spec violations) exit 1. Recommendations never affect the exit code.
 Standard library only. The frontmatter reader supports the YAML subset skills
@@ -187,7 +188,7 @@ def validate_skill(d):
             for k, v in mm.items():
                 if not isinstance(v, str):
                     errs.append(f"metadata.{k} must be a string (quote it, e.g. \"1.0\")")
-    for f in ("author", "version"):
+    for f in ("author",):
         if not isinstance(mm, dict) or f not in mm:
             recs.append(f"metadata.{f} is missing (repository convention)")
     for k in meta:
@@ -207,16 +208,13 @@ def validate_skill(d):
 
 
 def validate_all(skills_dir):
+    """Layout: skills/<category>/<name>/SKILL.md. Returns [(label, errors, recommendations)]."""
     skills_dir = Path(skills_dir)
     results, seen = [], {}
     if not skills_dir.is_dir():
         return [(skills_dir.name or str(skills_dir), [f"skills directory not found: {skills_dir}"], [])]
-    for entry in sorted(skills_dir.iterdir()):
-        if entry.name.startswith("."):
-            continue
-        if not entry.is_dir():
-            results.append((entry.name, [], ["only skill directories belong in skills/"]))
-            continue
+
+    def check(entry, label):
         errs, recs = validate_skill(entry)
         try:
             fm, _ = split_frontmatter((entry / "SKILL.md").read_text(encoding="utf-8", errors="replace"))
@@ -226,8 +224,26 @@ def validate_all(skills_dir):
         if isinstance(n, str):
             if n.lower() in seen:
                 errs.append(f"duplicate skill name '{n}' (also in '{seen[n.lower()]}')")
-            seen.setdefault(n.lower(), entry.name)
-        results.append((entry.name, errs, recs))
+            seen.setdefault(n.lower(), label)
+        results.append((label, errs, recs))
+
+    for cat in sorted(skills_dir.iterdir()):
+        if cat.name.startswith("."):
+            continue
+        if not cat.is_dir():
+            results.append((cat.name, [], ["only category folders belong in skills/"]))
+        elif (cat / "SKILL.md").exists():
+            results.append((cat.name, ["a skill must live in a category folder: skills/<category>/<name>/"], []))
+        else:
+            if name_errors(cat.name):
+                results.append((cat.name, ["category folder name: " + e for e in name_errors(cat.name)], []))
+            for entry in sorted(cat.iterdir()):
+                if entry.name.startswith("."):
+                    continue
+                if entry.is_dir():
+                    check(entry, f"{cat.name}/{entry.name}")
+                else:
+                    results.append((f"{cat.name}/{entry.name}", [], ["only skill folders belong in a category folder"]))
     return results
 
 

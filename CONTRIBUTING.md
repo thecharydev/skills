@@ -1,23 +1,35 @@
 # Contributing
 
+## Flow
+
+Skills are never added directly to `main`. Every change, including the first version of a skill, goes through a branch and a pull request.
+
+1. Branch off `main`: `git switch -c feat/<skill-name>`.
+2. Scaffold: `python3 scripts/create-skill.py <category> <name> [--scripts] [--references] [--assets]`.
+3. Edit `skills/<category>/<name>/SKILL.md`; replace every `TODO`; delete unused sections and empty resource folders.
+4. Validate and sync:
+   ```bash
+   python3 scripts/validate.py
+   python3 scripts/sync-plugin.py      # updates .claude-plugin/plugin.json
+   python3 scripts/test_scripts.py     # if scripts changed
+   ```
+5. Add the skill to the README catalogue.
+6. Add a changeset: `npm install` once, then `npx changeset`. Choose `minor` for a new skill or new behaviour, `patch` for fixes and wording, `major` for changes that break how a skill is used. Commit the generated `.changeset/*.md` file.
+7. Open a pull request into `main`; CI runs the same checks and requires a changeset when `skills/` changes. Delete the branch after merging.
+
+Releasing: on a branch run `npm run version`. It consumes the changesets, bumps `package.json`, writes `CHANGELOG.md`, and syncs the plugin and marketplace versions. Merge that pull request, then tag the version.
+
+Recommended on GitHub: protect `main` so pull requests and passing CI are required.
+
 ## Skill rules
 
-- One flat folder per skill: `skills/<name>/SKILL.md`. No category subfolders.
-- The folder name equals the `name` field: lowercase letters, digits, single hyphens, max 64 characters.
+- Layout is `skills/<category>/<name>/SKILL.md`, exactly one category level. Category names follow the same rules as skill names.
+- The folder name equals the `name` field: lowercase letters, digits, single hyphens, max 64 characters. Names are unique across categories.
 - Self-contained: no skill may require another skill. Put anything a skill needs in its own `scripts/`, `references/` or `assets/`.
-- Required frontmatter: `name`, `description` (max 1024 characters; say what it does and when to use it). Repository convention: `metadata.author` and `metadata.version` (quoted string).
+- Required frontmatter: `name`, `description` (max 1024 characters; say what it does and when to use it). Repository convention: `metadata.author`. Versions are tracked for the whole repository by changesets, not per skill.
 - Keep `SKILL.md` short (under 500 lines). Move detail to `references/` and link it one level deep with relative paths.
 - Add a script only when prose cannot do the job. Document its dependencies.
-
-## Workflow
-
-1. `python3 scripts/create-skill.py <name> [--scripts] [--references] [--assets]`
-2. Edit `skills/<name>/SKILL.md`; replace every `TODO`; delete unused sections and empty resource folders.
-3. `python3 scripts/validate.py` and fix all errors.
-4. Add the skill to the README catalogue and an entry to `CHANGELOG.md`.
-5. Open a pull request. CI runs the same validation.
-
-Version `metadata.version` with semver: patch for wording fixes, minor for new behaviour, major for changes that break how the skill is used. Do not rename a published skill; add a new one and deprecate the old.
+- Do not rename or move a published skill; add a new one and deprecate the old. Moving a skill changes its install path.
 
 ## Evals
 
@@ -35,4 +47,4 @@ Cover at least one case in each category. Re-run the cases when the description 
 
 ## Validation
 
-`python3 scripts/validate.py` implements the [specification](https://agentskills.io/specification) checks with the standard library only, so CI needs no installs. The upstream [`skills-ref`](https://github.com/agentskills/agentskills/tree/main/skills-ref) validator can be used as a second opinion locally; its README says it is for demonstration, not production, so it is not a CI dependency.
+`python3 scripts/validate.py` implements the [specification](https://agentskills.io/specification) checks with the standard library only, so CI needs no installs for it. The upstream [`skills-ref`](https://github.com/agentskills/agentskills/tree/main/skills-ref) validator can be used as a second opinion locally; its README says it is for demonstration, not production. `claude plugin validate .` checks the plugin manifests.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for validate.py and create-skill.py. Run: python3 scripts/test_scripts.py
 Uses temporary directories only; never touches ./skills."""
+import os
 import subprocess
 import sys
 import tempfile
@@ -12,7 +13,8 @@ OK_DESC = "Does a specific thing for testing. Use when the test suite needs a va
 
 
 def run(script, *args):
-    r = subprocess.run([sys.executable, str(S / script), *map(str, args)], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(S / script), *map(str, args)], capture_output=True, text=True,
+                       env={**os.environ, "GITHUB_ACTIONS": ""})  # keep CI annotation lines out of output
     return r.returncode, r.stdout + r.stderr
 
 
@@ -24,9 +26,9 @@ class T(unittest.TestCase):
     def tearDown(self):
         self._t.cleanup()
 
-    def skill(self, name, fm=None, body="# Title\n\nDo the thing.\n", dirname=None):
-        d = self.root / (dirname or name)
-        d.mkdir()
+    def skill(self, name, fm=None, body="# Title\n\nDo the thing.\n", dirname=None, cat="cat"):
+        d = self.root / cat / (dirname or name)
+        d.mkdir(parents=True)
         if fm is None:
             fm = f"name: {name}\ndescription: {OK_DESC}\nmetadata:\n  author: a\n  version: \"1\"\n"
         (d / "SKILL.md").write_text(f"---\n{fm}---\n{body}")
@@ -37,6 +39,16 @@ class T(unittest.TestCase):
         self.assertEqual(rc, code, out)
         self.assertIn(needle, out)
 
+    def test_flat_skill_rejected(self):
+        d = self.root / "flat"
+        d.mkdir()
+        (d / "SKILL.md").write_text(f"---\nname: flat\ndescription: {OK_DESC}\n---\nBody\n")
+        self.check(1, "category folder")
+
+    def test_bad_category_name(self):
+        self.skill("a", cat="Bad_Cat")
+        self.check(1, "category folder name")
+
     def test_empty(self):
         self.check(0, "0 skill(s)")
 
@@ -45,7 +57,7 @@ class T(unittest.TestCase):
         self.check(0, "0 error(s), 0 recommendation(s)")
 
     def test_missing_skill_md(self):
-        (self.root / "x").mkdir()
+        (self.root / "cat" / "x").mkdir(parents=True)
         self.check(1, "missing SKILL.md")
 
     def test_bad_yaml(self):
@@ -61,8 +73,8 @@ class T(unittest.TestCase):
             with self.subTest(bad):
                 self.skill("dir", fm=f"name: {bad}\ndescription: {OK_DESC}\n")
                 self.check(1, needle)
-                (self.root / "dir" / "SKILL.md").unlink()
-                (self.root / "dir").rmdir()
+                (self.root / "cat" / "dir" / "SKILL.md").unlink()
+                (self.root / "cat" / "dir").rmdir()
 
     def test_name_mismatch(self):
         self.skill("one", fm=f"name: two\ndescription: {OK_DESC}\n", dirname="one")
@@ -70,7 +82,7 @@ class T(unittest.TestCase):
 
     def test_duplicate_names_case_insensitive(self):
         self.skill("same")
-        self.skill("other", fm=f"name: same\ndescription: {OK_DESC}\n")
+        self.skill("other", cat="cat2", fm=f"name: same\ndescription: {OK_DESC}\n")
         rc, out = run("validate.py", self.root)
         self.assertEqual(rc, 1)
         self.assertIn("duplicate skill name", out)
@@ -109,9 +121,9 @@ class T(unittest.TestCase):
         self.check(0, "recommendation")
 
     def test_scaffold_roundtrip(self):
-        rc, out = run("create-skill.py", "my-skill", "--scripts", "--references", "--assets", "--dir", self.root)
+        rc, out = run("create-skill.py", "cat", "my-skill", "--scripts", "--references", "--assets", "--dir", self.root)
         self.assertEqual(rc, 0, out)
-        d = self.root / "my-skill"
+        d = self.root / "cat" / "my-skill"
         self.assertTrue((d / "SKILL.md").is_file())
         for r in ("scripts", "references", "assets"):
             self.assertTrue((d / r).is_dir())
@@ -124,19 +136,40 @@ class T(unittest.TestCase):
         self.assertIn("TODO", out)
 
     def test_scaffold_description_and_clean(self):
-        rc, out = run("create-skill.py", "d", "--description", 'Use when: "x" things', "--dir", self.root)
+        rc, out = run("create-skill.py", "cat", "d", "--description", 'Use when: "x" things', "--dir", self.root)
         self.assertEqual(rc, 0, out)
         self.assertEqual(run("validate.py", self.root)[0], 0)
 
     def test_scaffold_refuses_overwrite_and_bad_name(self):
-        self.assertEqual(run("create-skill.py", "a", "--dir", self.root)[0], 0)
-        rc, out = run("create-skill.py", "a", "--dir", self.root)
+        self.assertEqual(run("create-skill.py", "cat", "a", "--dir", self.root)[0], 0)
+        rc, out = run("create-skill.py", "cat", "a", "--dir", self.root)
         self.assertNotEqual(rc, 0)
         self.assertIn("refusing to overwrite", out)
-        rc, out = run("create-skill.py", "Bad--Name", "--dir", self.root)
+        rc, out = run("create-skill.py", "cat", "Bad--Name", "--dir", self.root)
         self.assertNotEqual(rc, 0)
         self.assertIn("invalid skill name", out)
-        self.assertFalse((self.root / "Bad--Name").exists())
+        self.assertFalse((self.root / "cat" / "Bad--Name").exists())
+        rc, out = run("create-skill.py", "Bad Cat", "a", "--dir", self.root)
+        self.assertNotEqual(rc, 0)
+        self.assertIn("invalid category", out)
+
+
+class PluginSync(unittest.TestCase):
+    def test_sync_and_check(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / ".claude-plugin").mkdir()
+            (root / "skills/cat/a").mkdir(parents=True)
+            (root / "skills/cat/a/SKILL.md").write_text("x")
+            (root / "package.json").write_text('{"version": "1.2.3"}')
+            (root / ".claude-plugin/plugin.json").write_text('{"name": "p", "version": "0", "skills": []}')
+            (root / ".claude-plugin/marketplace.json").write_text('{"plugins": [{"name": "p", "version": "0"}]}')
+            rc, out = run("sync-plugin.py", "--root", root, "--check")
+            self.assertEqual(rc, 1, out)
+            self.assertEqual(run("sync-plugin.py", "--root", root)[0], 0)
+            self.assertEqual(run("sync-plugin.py", "--root", root, "--check")[0], 0)
+            self.assertIn("./skills/cat/a", (root / ".claude-plugin/plugin.json").read_text())
+            self.assertIn("1.2.3", (root / ".claude-plugin/marketplace.json").read_text())
 
 
 if __name__ == "__main__":
