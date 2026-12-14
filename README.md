@@ -54,7 +54,7 @@ Restart the agent after installing.
 
 | Skill | Description |
 | --- | --- |
-| _None yet._ | |
+| [show-me](skills/show-me/SKILL.md) | Visually explain a feature, architecture, workflow, specification or design with diagrams, wireframes and interactive visuals. |
 
 ## Repository structure
 

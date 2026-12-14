@@ -5,4 +5,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Record skill additions,
 ## [Unreleased]
 
 ### Added
+- `show-me` skill: visual explanations of systems, plans and designs.
 - Repository foundation: skill template, scaffolding and validation scripts, CI, contributor docs.
