@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
+# local installs by the skills CLI
+.agents/
+skills-lock.json

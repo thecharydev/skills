@@ -1,0 +1,22 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scripts compile
+        run: python3 -m py_compile scripts/*.py
+      - name: Test scripts
+        run: python3 scripts/test_scripts.py
+      - name: Validate skills
+        run: python3 scripts/validate.py

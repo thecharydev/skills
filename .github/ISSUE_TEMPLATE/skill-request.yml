@@ -1,0 +1,24 @@
+name: Skill request
+description: Propose a new skill
+labels: [skill-request]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Proposed name
+      description: Lowercase letters, digits and hyphens.
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What should it do?
+    validations:
+      required: true
+  - type: textarea
+    id: triggers
+    attributes:
+      label: When should an agent use it?
+      description: Example prompts that should activate it, and ones that should not.
+    validations:
+      required: true

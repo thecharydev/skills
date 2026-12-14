@@ -1,0 +1,35 @@
+name: Bug report
+description: A skill or repository script behaves incorrectly
+labels: [bug]
+body:
+  - type: input
+    id: skill
+    attributes:
+      label: Skill or script
+      placeholder: skill name or scripts/validate.py
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options: [Claude Code, Codex, Other (describe below), Not applicable]
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include command output or the prompt used.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
