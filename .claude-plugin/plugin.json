@@ -1,0 +1,13 @@
+{
+  "name": "thecharydev-skills",
+  "version": "0.0.0",
+  "description": "thecharydev's agent skills.",
+  "author": {
+    "name": "thecharydev"
+  },
+  "repository": "https://github.com/thecharydev/skills",
+  "license": "MIT",
+  "skills": [
+    "./skills/productivity/show-me"
+  ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Create skills/<name>/SKILL.md from templates/skill-template.md.
+"""Create skills/<category>/<name>/SKILL.md from templates/skill-template.md.
 
-Usage: python3 scripts/create-skill.py NAME [--scripts] [--references] [--assets]
+Usage: python3 scripts/create-skill.py CATEGORY NAME [--scripts] [--references] [--assets]
                                        [--description TEXT] [--dir SKILLS_DIR]
 Never overwrites an existing skill. Standard library only.
 """
@@ -19,6 +19,7 @@ _spec.loader.exec_module(validate)  # reuse the spec's name rules instead of cop
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("category", help="category folder, e.g. productivity (same naming rules as a skill name)")
     p.add_argument("name", help="skill name: lowercase letters, digits, hyphens (max 64)")
     for r in ("scripts", "references", "assets"):
         p.add_argument(f"--{r}", action="store_true", help=f"also create {r}/")
@@ -26,15 +27,16 @@ def main():
     p.add_argument("--dir", type=Path, default=ROOT / "skills", help="skills directory (default: ./skills)")
     a = p.parse_args()
 
-    errs = validate.name_errors(a.name)
-    if errs:
-        sys.exit("error: invalid skill name '%s':\n  - %s" % (a.name, "\n  - ".join(errs)))
+    for what, value in (("category", a.category), ("skill name", a.name)):
+        errs = validate.name_errors(value)
+        if errs:
+            sys.exit("error: invalid %s '%s':\n  - %s" % (what, value, "\n  - ".join(errs)))
     if a.description and "\n" in a.description:
         sys.exit("error: --description must be a single line")
     template = ROOT / "templates" / "skill-template.md"
     if not template.is_file():
         sys.exit(f"error: template not found: {template}")
-    target = a.dir / a.name
+    target = a.dir / a.category / a.name
     if target.exists():
         sys.exit(f"error: {target} already exists; refusing to overwrite")
 
@@ -45,14 +47,14 @@ def main():
         import json
         text = re.sub(r"^description: .*$", lambda _: "description: " + json.dumps(a.description, ensure_ascii=False), text, count=1, flags=re.M)
 
-    target.mkdir(parents=True)
+    target.mkdir(parents=True)  # also creates a new category folder
     (target / "SKILL.md").write_text(text, encoding="utf-8")
     for r in ("scripts", "references", "assets"):
         if getattr(a, r):
             (target / r).mkdir()
             (target / r / ".gitkeep").touch()
     print(f"created {target}/SKILL.md")
-    print("next: replace every TODO, then run: python3 scripts/validate.py")
+    print("next: replace every TODO, then run:\n  python3 scripts/validate.py\n  python3 scripts/sync-plugin.py\n  npx changeset")
 
 
 if __name__ == "__main__":

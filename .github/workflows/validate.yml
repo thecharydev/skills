@@ -14,9 +14,23 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Check scripts compile
         run: python3 -m py_compile scripts/*.py
       - name: Test scripts
         run: python3 scripts/test_scripts.py
       - name: Validate skills
         run: python3 scripts/validate.py
+      - name: Check plugin manifests are in sync
+        run: python3 scripts/sync-plugin.py --check
+      - name: Require a changeset when skills change
+        if: github.event_name == 'pull_request'
+        run: |
+          base="origin/${{ github.base_ref }}"
+          if git diff --quiet "$base...HEAD" -- skills; then
+            echo "no skill changes"
+          else
+            npm ci
+            npx changeset status --since="$base"
+          fi

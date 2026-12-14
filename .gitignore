@@ -10,3 +10,4 @@ skills-lock.json
 # agent instruction files
 CLAUDE.md
 AGENTS.md
+node_modules/

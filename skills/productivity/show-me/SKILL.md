@@ -3,7 +3,6 @@ name: show-me
 description: Visually explain a feature, architecture, workflow, specification, existing implementation, or proposed design using diagrams, wireframes, and interactive visuals. Use when the user wants to understand how something works, visualize a plan, identify design gaps, or confirm shared understanding before development.
 metadata:
   author: thecharydev
-  version: "0.1.0"
 ---
 
 # Show Me
